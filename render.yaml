@@ -1,0 +1,7 @@
+services:
+  - type: worker
+    name: spiderbot
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python -u Spider.py"
+    autoDeploy: true
