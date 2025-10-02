@@ -1,3 +1,6 @@
+import os
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import logging
 from typing import Dict, Any
 
@@ -14,6 +17,24 @@ from telegram.ext import (
     ContextTypes,
     filters,
 )
+
+# Мини HTTP-сервер для Render (чтобы сервис "слушал" порт и проходил health check)
+PORT = int(os.environ.get("PORT", "10000"))
+
+class _HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        # простой 200 OK на любые GET-запросы (например, /, /healthz)
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"OK")
+
+def _run_health_server():
+    httpd = HTTPServer(("0.0.0.0", PORT), _HealthHandler)
+    httpd.serve_forever()
+
+# Запускаем HTTP-сервер в фоне до старта бота
+threading.Thread(target=_run_health_server, daemon=True).start()
+
 
 # === НАСТРОЙКИ ===
 BOT_TOKEN = "8411737362:AAF3S0Ql9RyNBbKak3LLG9XsIi7o5WDamvc"   # в кавычках!
